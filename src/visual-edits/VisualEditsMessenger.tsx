@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { FilePenLine, FilePlus2, FileMinus2, ChevronDown, ChevronUp } from "lucide-react";
 
 export const CHANNEL = "ORCHIDS_HOVER_v1" as const;
 const VISUAL_EDIT_MODE_KEY = "orchids_visual_edit_mode" as const;
@@ -400,9 +399,6 @@ const wrapMultiline = (text: string): string => {
 };
 
 export default function HoverReceiver() {
-  // Enhanced Changed Files panel state
-  const [changedFiles, setChangedFiles] = useState<Array<{ path: string; status?: "modified" | "created" | "deleted" | string }>>([]);
-  const [showChanged, setShowChanged] = useState(true);
   const [hoverBox, setHoverBox] = useState<Box>(null);
   const [hoverBoxes, setHoverBoxes] = useState<Box[]>([]);
   const [focusBox, setFocusBox] = useState<Box>(null);
@@ -804,20 +800,6 @@ export default function HoverReceiver() {
   // Listen for style and image updates from parent
   useEffect(() => {
     function handleMessage(e: MessageEvent) {
-      // Listen for changed files payloads from parent
-      if (e.data?.type === "ORCHIDS_CHANGED_FILES") {
-        const files = Array.isArray(e.data.files) ? e.data.files : [];
-        // Normalize: expect array of { path, status }
-        const normalized = files
-          .map((f: any) => ({ path: String(f.path || f.file || ""), status: (f.status || "modified") as string }))
-          .filter((f: any) => f.path);
-        if (normalized.length) {
-          setChangedFiles(normalized);
-          setShowChanged(true);
-        }
-        return;
-      }
-
       if (e.data?.type === "ORCHIDS_STYLE_UPDATE") {
         const { elementId, styles } = e.data;
 
@@ -1042,11 +1024,11 @@ export default function HoverReceiver() {
           parentRect.height - parentPaddingTop - parentPaddingBottom;
 
         /*
-         * Soft-clamp strategy: we respect the parent's max size until the
-         * user's cursor actually travels beyond that limit.  As soon as the
+         * Soft-clamp strategy: we respect the parent’s max size until the
+         * user’s cursor actually travels beyond that limit.  As soon as the
          * drag distance would produce a dimension larger than the container
          * can accommodate we stop clamping and let the element follow the
-         * cursor, effectively allowing it to "spill" out of its parent.
+         * cursor, effectively allowing it to “spill” out of its parent.
          */
         const exceedsWidth = newWidth > maxWidth;
         const exceedsHeight = newHeight > maxHeight;
@@ -2171,80 +2153,6 @@ export default function HoverReceiver() {
             </>
           )}
         </>
-      )}
-
-      {/* Changed Files Panel UI */}
-      {showChanged && changedFiles.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-[100010] w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card text-card-foreground shadow-xl">
-          <div className="flex items-center justify-between px-4 py-2 rounded-t-xl bg-gradient-to-r from-muted/60 to-transparent border-b border-border">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold">Changed Files</span>
-              <span className="inline-flex items-center justify-center text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-                {changedFiles.length}
-              </span>
-            </div>
-            <button
-              onClick={() => setShowChanged(false)}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md hover:bg-muted text-muted-foreground"
-              aria-label="Collapse changed files"
-            >
-              <ChevronDown className="w-4 h-4" />
-            </button>
-          </div>
-          <ul className="max-h-64 overflow-y-auto divide-y divide-border">
-            {changedFiles.map((file, index) => (
-              <li key={index} className="px-4 py-2 text-sm">
-                <div className="flex items-start gap-2">
-                  {/* Status icon */}
-                  {file.status === "modified" && (
-                    <FilePenLine className="mt-0.5 w-4 h-4 text-blue-500" />
-                  )}
-                  {file.status === "created" && (
-                    <FilePlus2 className="mt-0.5 w-4 h-4 text-green-500" />
-                  )}
-                  {file.status === "deleted" && (
-                    <FileMinus2 className="mt-0.5 w-4 h-4 text-red-500" />
-                  )}
-                  {/* Path + status badge */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <code className="font-mono text-xs text-foreground truncate" title={file.path}>
-                        {file.path}
-                      </code>
-                      <span
-                        className={
-                          "inline-flex whitespace-nowrap px-1.5 py-0.5 rounded text-[10px]" +
-                          (file.status === "created"
-                            ? " bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                            : file.status === "deleted"
-                            ? " bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                            : " bg-sky-500/10 text-sky-600 dark:text-sky-400")
-                        }
-                      >
-                        {file.status || "modified"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Collapsed reopen pill */}
-      {!showChanged && changedFiles.length > 0 && (
-        <button
-          onClick={() => setShowChanged(true)}
-          className="fixed bottom-4 right-4 z-[100010] inline-flex items-center gap-1 rounded-full border border-border bg-card/90 backdrop-blur px-3 py-1.5 text-xs shadow-lg hover:bg-card"
-          aria-label="Expand changed files"
-        >
-          <ChevronUp className="w-4 h-4 text-muted-foreground" />
-          <span className="font-medium">Changed Files</span>
-          <span className="ml-1 inline-flex items-center justify-center text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">
-            {changedFiles.length}
-          </span>
-        </button>
       )}
     </>
   );
